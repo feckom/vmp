@@ -1,0 +1,32 @@
+# Python & virtual environment
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+
+# Build outputs & binaries
+build/
+dist/
+*.exe
+
+# Runtime config & logs
+vmp.json
+settings.json
+logs/
+*.log
+
+# Large local media folders
+music/
+allmusic/
+backgrounds/
+allbackgrounds/
+cyberpunk_wallpapers/
+
+# Legacy manual backups & temp folders
+ver/
+backup/
+old/
+temp/
+*.7z
+*.zip
