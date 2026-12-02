@@ -12,10 +12,6 @@ from typing import Dict, List, Optional, Tuple
 from src.config import VIS
 from src.palette import ThemePalette
 
-# Čierna lesklá ferofluidná kvapalina: tmavé telo + chladný striebristo-sivý lesk/okraj
-FERRO_BODY_RGB: Tuple[int, int, int] = (14, 14, 18)
-FERRO_ACCENT_RGB: Tuple[int, int, int] = (70, 76, 92)
-
 
 class FerrofluidSim:
     """Metaball ferrofluid simulation with bass-driven liquid shaping, rare fission, Rosensweig spikes, and track-transition morphs."""
@@ -1570,9 +1566,8 @@ class FerrofluidSim:
         fresnel = ((1.0 - np.clip(nz, 0.0, 1.0)) ** 2.0) * (0.78 + 0.35 * bass_env + 0.22 * flash)
         rim_accent = fresnel * (0.25 + 0.75 * ndotl2)
 
-        # Ferrofluid is always a glossy black liquid: dark body, cool silver-grey gloss/rim accent
-        br, bg_c, bb = FERRO_BODY_RGB
-        ar, ag, ab = FERRO_ACCENT_RGB
+        br, bg_c, bb = palette.bar_color
+        ar, ag, ab = palette.accent_color
 
 
         # Subtle inner bioluminescent nucleus deep inside core (pulses with biological breath & mood)
