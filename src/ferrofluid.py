@@ -1569,6 +1569,15 @@ class FerrofluidSim:
         br, bg_c, bb = palette.bar_color
         ar, ag, ab = palette.accent_color
 
+        # Experiment: flubber as a glossy black liquid (blended in/out with the morph envelope)
+        if self._morph_active and self._morph_name == "flubber" and self._morph_u > 0.0:
+            k_bk = float(self._morph_u) * float(self._morph_gather)
+            br = br * (1.0 - k_bk) + 14.0 * k_bk
+            bg_c = bg_c * (1.0 - k_bk) + 14.0 * k_bk
+            bb = bb * (1.0 - k_bk) + 18.0 * k_bk
+            ar = ar * (1.0 - k_bk) + 70.0 * k_bk
+            ag = ag * (1.0 - k_bk) + 76.0 * k_bk
+            ab = ab * (1.0 - k_bk) + 92.0 * k_bk
 
         # Subtle inner bioluminescent nucleus deep inside core (pulses with biological breath & mood)
         nucleus = np.exp(-d2_0 * 24.0) * (0.08 + 0.14 * self._breath_val + 0.12 * self.mood + 0.10 * flash)
