@@ -325,14 +325,11 @@ class FerrofluidSim:
         # Track change (N/P, auto-advance, pre-end bridge): only octopus / robot, chosen at random
         if not quiet:
             return str(self._rng.choice(self.TRACK_CHANGE_SHAPES))
+        # Quiet-moment morphs: title/artist theme of the current track, mood fallback, then bag shuffle
         pool: List[str] = self._next_track_shapes if (use_next_theme and self._next_track_shapes) else self._track_shapes
         if pool:
-            use_theme_prob = 0.70 if quiet else 0.88
-            if float(self._rng.random()) < use_theme_prob:
+            if float(self._rng.random()) < 0.70:
                 cands = [s for s in pool if s != self._morph_name] or pool
-                # Strongly favor top-ranked match on track switch, rotate more freely on quiet moments
-                if (not quiet) and len(cands) > 1 and float(self._rng.random()) < 0.65:
-                    return cands[0]
                 return str(self._rng.choice(cands))
         else:
             # Universal mood-aware fallback when the title has no thematic keyword match
@@ -341,7 +338,7 @@ class FerrofluidSim:
                 cands = [s for s in mood_pool if s != self._morph_name] or mood_pool
                 return str(self._rng.choice(cands))
 
-        # Full 27-shape bag shuffle for maximum variety without immediate repeats
+        # Full 22-shape bag shuffle for maximum variety without immediate repeats
         if not self._morph_bag:
             bag = list(self.TRANSITION_SHAPES)
             self._rng.shuffle(bag)
@@ -1130,7 +1127,8 @@ class FerrofluidSim:
                 self._peninsula_bend[li] = float(self._rng.uniform(-0.05, 0.05))
 
             droplet_ids = np.arange(drop_start, n)
-            n_launch = min(len(droplet_ids), int(2 + round(1.5 * burst)))
+            # burst 0.70..1.0 -> 2..4 droplets
+            n_launch = min(len(droplet_ids), 2 + int(round((burst - 0.70) / 0.15)))
             for idx in self._rng.choice(droplet_ids, size=n_launch, replace=False):
                 ang = float(self._home_ang[idx] + self._swirl_phase + self._rng.uniform(-0.55, 0.55))
                 spd = float(self._rng.uniform(2.35, 3.35) * (0.78 + 0.30 * burst))
