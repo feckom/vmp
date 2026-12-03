@@ -75,7 +75,19 @@ class UiRenderer:
         self.mode_idx = 0
         self.help_visible = False
         self._cache: Dict[str, object] = {}
+        self._ell_cache: Dict[Tuple[int, str, int], str] = {}
         self._help_surf: Optional[pygame.Surface] = None
+
+    def _ellipsize(self, font: pygame.font.Font, txt: str, max_w: int) -> str:
+        """Memoized ellipsize_text (font.size() measuring every frame is wasted work for static strings)."""
+        key = (id(font), txt, max_w)
+        res = self._ell_cache.get(key)
+        if res is None:
+            if len(self._ell_cache) > 128:
+                self._ell_cache.clear()
+            res = ellipsize_text(font, txt, max_w)
+            self._ell_cache[key] = res
+        return res
 
     def _cached_render(self, slot: str, key: object, fn) -> Optional[pygame.Surface]:
         if self._cache.get(f"{slot}_k") != key:
@@ -112,7 +124,7 @@ class UiRenderer:
             rows: List[pygame.Surface] = []
 
             if mode["title"]:
-                t_ell = ellipsize_text(self.title_font, audio.current_track.display_title(), max_w)
+                t_ell = self._ellipsize(self.title_font, audio.current_track.display_title(), max_w)
                 s = self._cached_render("title", (t_ell, col), lambda: render_with_outline(self.title_font, t_ell, col, 2))
                 if s:
                     rows.append(s)
@@ -125,7 +137,7 @@ class UiRenderer:
 
             if mode["hud"]:
                 rep = "ONE" if audio.repeat_one else ("ALL" if audio.repeat_all else "OFF")
-                hud_txt = ellipsize_text(
+                hud_txt = self._ellipsize(
                     self.small_font,
                     f"[S]huffle: {'ON' if audio.shuffle else 'OFF'}  [R]epeat: {rep}  [C]olors: {'DYN' if dynamic_colors else 'DEF'}  [F] Fullscreen  [V/1..4] View: {self.mode_idx + 1}  [H] Help",
                     max_w,
@@ -161,7 +173,7 @@ class UiRenderer:
                     y_top = vy
 
             if toast_active:
-                tmsg = ellipsize_text(self.vol_font, toast_msg, max_w)
+                tmsg = self._ellipsize(self.vol_font, toast_msg, max_w)
                 ts = self._cached_render("toast", (tmsg, col), lambda: self.vol_font.render(tmsg, True, col))
                 if ts:
                     screen.blit(ts, ts.get_rect(centerx=x_center, y=max(gap, y_top - ts.get_height() - 4)))

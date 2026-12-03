@@ -146,6 +146,11 @@ def main(argv: Optional[List[str]] = None) -> None:
     resize_pending, last_resize_t = False, 0.0
     settings_dirty, settings_save_at = False, 0.0
 
+    def schedule_persist(delay: float = 0.5) -> None:
+        """Debounced save of vmp.json (rapid key presses / track skips coalesce into one write)."""
+        nonlocal settings_dirty, settings_save_at
+        settings_dirty, settings_save_at = True, time.time() + delay
+
     def show_toast(msg: str) -> None:
         nonlocal toast_msg, toast_until
         toast_msg, toast_until = msg, time.time() + UI.toast_sec
@@ -194,21 +199,21 @@ def main(argv: Optional[List[str]] = None) -> None:
                     break
                 elif pygame.K_1 <= ev.key <= pygame.K_4:
                     ui.mode_idx = ev.key - pygame.K_1
-                    persist_settings()
+                    schedule_persist()
                 elif ev.key == pygame.K_v:
                     ui.mode_idx = (ui.mode_idx + 1) % len(ui.MODES)
-                    persist_settings()
+                    schedule_persist()
                 elif ev.key == pygame.K_h:
                     ui.help_visible = not ui.help_visible
                 elif ev.key in (pygame.K_f, pygame.K_F11) or (ev.key == pygame.K_RETURN and (ev.mod & pygame.KMOD_ALT)):
                     toggle_fullscreen()
                 elif ev.key == pygame.K_b:
                     bg.toggle(screen.get_size())
-                    persist_settings()
+                    schedule_persist()
                 elif ev.key == pygame.K_c:
                     dyn = bg.toggle_dynamic_colors()
                     show_toast(f"Background Colors {'ON' if dyn else 'OFF (Default)'}")
-                    persist_settings()
+                    schedule_persist()
                 elif ev.key == pygame.K_LEFTBRACKET:
                     bg.step(-1, screen.get_size())
                 elif ev.key == pygame.K_RIGHTBRACKET:
@@ -227,15 +232,15 @@ def main(argv: Optional[List[str]] = None) -> None:
                     else:
                         viz.on_track_switched(manual=True, cur_track=audio.current_track, next_track=audio.peek_next_track())
                         bg_switch_pending = True
-                        persist_settings()
+                        schedule_persist()
                 elif ev.key == pygame.K_s:
                     show_toast(f"Shuffle {'ON' if audio.toggle_shuffle() else 'OFF'}")
                     viz.set_track_context(audio.current_track, audio.peek_next_track())
-                    persist_settings()
+                    schedule_persist()
                 elif ev.key == pygame.K_r:
                     show_toast(audio.cycle_repeat())
                     viz.set_track_context(audio.current_track, audio.peek_next_track())
-                    persist_settings()
+                    schedule_persist()
                 elif ev.key == pygame.K_RIGHT:
                     was_paused = audio.paused
                     audio.seek_relative(+5.0)
@@ -249,19 +254,19 @@ def main(argv: Optional[List[str]] = None) -> None:
                 elif ev.key == pygame.K_m:
                     audio.toggle_mute()
                     last_vol_t = time.time()
-                    persist_settings()
+                    schedule_persist()
                 elif ev.key == pygame.K_UP:
                     audio.set_volume(audio.volume + 0.05)
                     last_vol_t = time.time()
-                    settings_dirty, settings_save_at = True, last_vol_t + 0.5
+                    schedule_persist()
                 elif ev.key == pygame.K_DOWN:
                     audio.set_volume(audio.volume - 0.05)
                     last_vol_t = time.time()
-                    settings_dirty, settings_save_at = True, last_vol_t + 0.5
+                    schedule_persist()
             elif ev.type == pygame.MOUSEWHEEL:
                 audio.set_volume(audio.volume + ev.y * 0.03)
                 last_vol_t = time.time()
-                settings_dirty, settings_save_at = True, last_vol_t + 0.5
+                schedule_persist()
 
         if settings_dirty and time.time() >= settings_save_at:
             persist_settings()
@@ -309,7 +314,7 @@ def main(argv: Optional[List[str]] = None) -> None:
         if switched:
             viz.on_track_switched(manual=False, cur_track=audio.current_track, next_track=audio.peek_next_track())
             bg_switch_pending = True
-            persist_settings()
+            schedule_persist()
         elif end_msg:
             show_toast(end_msg)
 
