@@ -1,5 +1,27 @@
 # VMP — Changelog (Log zmien)
 
+## 2026-12-03 — Opravy chýb a optimalizácie výkonu
+**Opravy:**
+- **Paleta presne konverguje:** prelínanie farieb sa pri malom kroku zasekávalo až ~17 bodov pod cieľom (pôvodná paleta *Neo-Amber* sa pri `C=OFF` nikdy nedosiahla).
+- **Nehrateľné skladby sa preskočia:** `.m4a` (AAC `pygame` neprehrá), poškodené súbory a súbory s nulovou dĺžkou predtým hrali ticho celú dĺžku alebo zasekli prehrávač natrvalo.
+- **Seek dozadu (`←`) už neresetuje ferrofluid** (náladu, morf, satelity).
+- **Zmena veľkosti okna:** skutočný debounce, pozadie sa neprepočítava pri každej snímke ťahania.
+- **`last_track`:** presná zhoda názvu (predtým `song.mp3` mohol spustiť `My song.mp3`).
+- **Cesty:** `music/`, `backgrounds/` a `logs/` sa hľadajú vedľa `vmp.py` / `vmp.exe` (`paths.BASE_DIR`), nie v aktuálnom pracovnom adresári.
+- **`vmp.bat`:** inštaluje `miniaudio` (nie `pydub`) a `.venv` vytvára len ak chýba.
+- **Mixer:** `pygame.mixer.pre_init()` pred `pygame.init()`, aby sa parametre zvuku skutočne použili.
+- **`vmp.json`:** atomický zápis (`.tmp` + `os.replace`).
+- **Shuffle:** atomická výmena poradia voči pracovným vláknam.
+- **Spektrum:** normalizácia voči pomaly klesajúcemu vrcholu, ticho už nevyzerá ako plné spektrum.
+- **Štiepenie:** 2–4 kvapôčky podľa sily (predtým vždy 3–4); dokumentácia zosúladená (zmena skladby = `octopus`/`robot`, `leap!`/`lunge!` vypnuté).
+
+**Výkon** (headless 1280×720: medián ~7,6 ms → ~5,0 ms na snímku):
+- Vzorky skladieb ako `int16`, `--cache-cap` predvolene 4 (predtým až ~400 MB RAM).
+- Stmavenie pozadia zapečené do obrázka; UI bez celoobrazovkovej `text_surf`; vizualizačná vrstva sa maže, násobí šumom a blituje len v ohraničenej oblasti.
+- Prednačítanie ďalšieho pozadia vo vlákne (zmena skladby pri 1080p ~30 ms → ~10 ms).
+- Memoizácia `_norm_key`, cache pre `ellipsize_text`, oneskorený zápis `vmp.json` (0,5 s).
+- Ferrofluid: mocniny násobením (2,66 → 2,25 ms, pixelovo identické); animácie používajú skutočný čas snímky.
+
 ## 2026-12-01 (neskor 2) — Pri zmene skladby chobotnica alebo robot
 - Pri zmene skladby (automatický prechod, `N`/`P`, predvídaný most pred koncom) sa Ferrofluid mení náhodne na **chobotnicu** (`octopus`) alebo **robota** (`robot`). Ostatné tvary v prechodoch sa už nepoužijú.
 - Morfy v hluchých miestach (`quiet`) zostávajú bez zmeny.
