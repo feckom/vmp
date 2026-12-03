@@ -86,7 +86,6 @@ class UiRenderer:
     def draw(
         self,
         screen: pygame.Surface,
-        text_surf: pygame.Surface,
         audio: AudioEngine,
         beat: BeatTracker,
         viz: Visualizer,
@@ -106,7 +105,7 @@ class UiRenderer:
         toast_active = bool(toast_msg) and now < toast_until
 
         if any(mode.values()) or vol_active or toast_active:
-            text_surf.fill((0, 0, 0, 0))
+            # Rows are per-pixel-alpha surfaces blitted straight to the screen (no full-screen overlay pass)
             col = text_color
             x_center = w // 2
             max_w = max(80, w - 80)
@@ -150,7 +149,7 @@ class UiRenderer:
                 y = max(gap, h - bot_pad - total_h)
                 y_top = y
                 for r in rows:
-                    text_surf.blit(r, r.get_rect(centerx=x_center, y=y))
+                    screen.blit(r, r.get_rect(centerx=x_center, y=y))
                     y += r.get_height() + gap
 
             if vol_active:
@@ -158,16 +157,14 @@ class UiRenderer:
                 vs = self._cached_render("vol", (vol_txt, col), lambda: render_with_outline(self.vol_font, vol_txt, col, 2))
                 if vs:
                     vy = max(gap, y_top - vs.get_height() - gap)
-                    text_surf.blit(vs, vs.get_rect(centerx=x_center, y=vy))
+                    screen.blit(vs, vs.get_rect(centerx=x_center, y=vy))
                     y_top = vy
 
             if toast_active:
                 tmsg = ellipsize_text(self.vol_font, toast_msg, max_w)
                 ts = self._cached_render("toast", (tmsg, col), lambda: self.vol_font.render(tmsg, True, col))
                 if ts:
-                    text_surf.blit(ts, ts.get_rect(centerx=x_center, y=max(gap, y_top - ts.get_height() - 4)))
-
-            screen.blit(text_surf, (0, 0))
+                    screen.blit(ts, ts.get_rect(centerx=x_center, y=max(gap, y_top - ts.get_height() - 4)))
 
         if self.help_visible:
             if self._help_surf is None or self._help_surf.get_size() != (w, h):
