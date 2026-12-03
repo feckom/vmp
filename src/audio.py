@@ -174,6 +174,7 @@ class AudioEngine:
 
     def _fft_worker(self) -> None:
         win_full = np.zeros(VIS.fft_size, dtype=np.float32)
+        last_path: Optional[Path] = None
         while not self._stop_event.is_set():
             self._fft_event.wait(timeout=0.12)
             self._fft_event.clear()
@@ -203,6 +204,9 @@ class AudioEngine:
                     continue
 
                 samples, sr, dur = cached
+                if trk.path != last_path:
+                    self._band_mapper.reset_peak()
+                    last_path = trk.path
                 if dur > 0.1 and (trk.duration_sec <= 0.1 or abs(trk.duration_sec - dur) > 0.5):
                     with self._state_lock:
                         trk.duration_sec = float(dur)

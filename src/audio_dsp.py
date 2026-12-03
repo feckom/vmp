@@ -106,6 +106,13 @@ class BandMapper:
             self._reduce_starts[1:] = np.cumsum(lengths[:-1])
         self._inv_counts = (1.0 / np.maximum(1, lengths)).astype(np.float32)
         self.band_weights = np.linspace(1.15, 0.85, n_bands).astype(np.float32)
+        # Slowly decaying loudness reference: quiet passages/silence are no longer auto-gained to a full spectrum
+        self._peak = 0.0
+        self.peak_decay = 0.997  # per FFT call (~60/s -> half-life ~4 s)
+        self.peak_floor_frac = 0.30
+
+    def reset_peak(self) -> None:
+        self._peak = 0.0
 
     def map(self, spectrum_abs: np.ndarray) -> np.ndarray:
         if self._cat_idx.size == 0:
@@ -113,6 +120,8 @@ class BandMapper:
         vals = spectrum_abs[self._cat_idx].astype(np.float32, copy=False)
         band_rms = np.sqrt(np.add.reduceat(vals * vals, self._reduce_starts) * self._inv_counts)
         vmax = float(band_rms.max())
-        if vmax > 0.0:
-            band_rms *= 1.0 / vmax
+        self._peak = max(vmax, self._peak * self.peak_decay)
+        norm = max(vmax, self.peak_floor_frac * self._peak)
+        if norm > 0.0:
+            band_rms *= 1.0 / norm
         return np.clip(band_rms * self.band_weights, 0.0, 1.0)
