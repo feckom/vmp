@@ -61,6 +61,9 @@ class AudioEngine:
             self.order = list(range(n))
             self.index = start_id
         self.end_of_queue = False
+        self.play_failed = False
+        self._fail_streak = 0
+        self._nav_dir = 1
 
         self.last_unmuted_volume = float(np.clip(volume, 0.05, 1.0)) if volume > 0.0 else 0.85
         self.muted = bool(muted)
@@ -269,8 +272,11 @@ class AudioEngine:
             pygame.mixer.music.load(str(trk.path))
             pygame.mixer.music.play()
             pygame.mixer.music.set_volume(self.volume)
+            self.play_failed = False
         except Exception as e:
+            # e.g. .m4a/AAC (unsupported by SDL_mixer) or a corrupted file -> skipped by check_track_ended()
             log.warning("Playback failed for %s: %s", trk.path.name, e)
+            self.play_failed = True
         self._reset_clock(0.0, seek_offset=0.0)
         self._enqueue_load(self.PRIO_NOW, trk.path)
         self.prefetch_next()
@@ -358,6 +364,8 @@ class AudioEngine:
 
     def step_track(self, direction: int) -> Optional[str]:
         """Step +1 (next) or -1 (prev). Returns toast message if end of queue is hit."""
+        self._nav_dir = -1 if direction < 0 else 1
+        self._fail_streak = 0
         if self.end_of_queue:
             self.play_index(len(self.order) - 1 if direction < 0 else 0)
             return None
@@ -385,11 +393,17 @@ class AudioEngine:
 
     def check_track_ended(self, pos_now: float) -> Tuple[bool, Optional[str]]:
         """Returns (switched_track, toast_msg)."""
+        if self.paused or self.end_of_queue:
+            return False, None
+        if self.play_failed or (self.current_track.duration_sec <= 0.0 and pos_now > 1.5 and not pygame.mixer.music.get_busy()):
+            return self._skip_unplayable()
         dur = self.current_track.duration_sec
-        if dur <= 0.0 or self.paused or self.end_of_queue:
+        if dur <= 0.0:
             return False, None
         if pos_now < (dur - 0.05) or pygame.mixer.music.get_busy():
             return False, None
+        self._nav_dir = 1
+        self._fail_streak = 0
         if self.repeat_one:
             self.play_index(self.index)
             return True, None
@@ -402,3 +416,25 @@ class AudioEngine:
         self.end_of_queue = True
         pygame.mixer.music.stop()
         return False, "End of queue"
+
+    def _skip_unplayable(self) -> Tuple[bool, Optional[str]]:
+        """Skip a track that cannot be played (unsupported format / corrupted / zero length) in the last nav direction."""
+        name = self.current_track.path.name
+        self.play_failed = False
+        self._fail_streak += 1
+        n = len(self.order)
+        if self._fail_streak >= n:
+            self.end_of_queue = True
+            pygame.mixer.music.stop()
+            return False, "No playable tracks"
+        if self._nav_dir < 0:
+            nxt = (self.index - 1) % n
+        elif (self.index + 1) < n or self.repeat_all or self.repeat_one:
+            nxt = (self.index + 1) % n
+        else:
+            self.end_of_queue = True
+            pygame.mixer.music.stop()
+            return False, f"Skipped: {name}"
+        log.info("Skipping unplayable track: %s", name)
+        self.play_index(nxt)
+        return True, None
