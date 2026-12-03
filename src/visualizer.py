@@ -108,6 +108,7 @@ class Visualizer:
         beat_triggered: bool,
         fps: float,
         palette: ThemePalette = DEFAULT_PALETTE,
+        frame_dt: Optional[float] = None,
     ) -> None:
         w, h = vis_surf.get_size()
         cx, cy = w // 2, h // 2
@@ -115,7 +116,8 @@ class Visualizer:
         radius = int(min_dim * VIS.ring_radius_frac)
         max_bar_out = int(min_dim * VIS.bar_max_len_frac)
         t = pygame.time.get_ticks() / 1000.0
-        dt = 1.0 / max(24.0, fps)
+        # Real frame time (smooth under FPS jitter); fall back to the averaged FPS. Capped at 1/24 s for stability.
+        dt = min(1.0 / 24.0, frame_dt) if frame_dt and frame_dt > 0.0 else 1.0 / max(24.0, fps)
 
         # Backward seek within the same track: keep the ferrofluid's mood/morph state (track changes reset via on_track_switched)
         if pos_s < self._last_pos - 1.0:

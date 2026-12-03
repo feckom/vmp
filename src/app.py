@@ -183,6 +183,7 @@ def main(argv: Optional[List[str]] = None) -> None:
 
     clock = pygame.time.Clock()
     frame_idx = 0
+    last_frame_t = time.monotonic()
     running = True
 
     while running:
@@ -295,12 +296,15 @@ def main(argv: Optional[List[str]] = None) -> None:
 
         bands, bass_e, voice_e, guitar_e = audio.read_fft()
         beat_hit = beat.update(time.monotonic(), bass_e, voice_e, audio.paused, guitar_e)
+        now_frame = time.monotonic()
+        frame_dt = max(1.0 / 240.0, min(0.1, now_frame - last_frame_t))
+        last_frame_t = now_frame
         cur_fps = clock.get_fps() or float(VIS.fps_target)
-        palette = bg.update_palette(1.0 / max(24.0, cur_fps))
+        palette = bg.update_palette(min(1.0 / 24.0, frame_dt))
 
         bg.draw(screen, allow_rescale=not resize_pending)
         vis_surf.fill((0, 0, 0, 0))
-        viz.draw(vis_surf, pos_now, dur_now, bands, beat, beat_hit, cur_fps, palette)
+        viz.draw(vis_surf, pos_now, dur_now, bands, beat, beat_hit, cur_fps, palette, frame_dt=frame_dt)
         screen.blit(vis_surf, (0, 0))
 
         ui.draw(
