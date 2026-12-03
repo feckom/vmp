@@ -186,9 +186,8 @@ def main(argv: Optional[List[str]] = None) -> None:
                 running = False
                 break
             if ev.type == pygame.VIDEORESIZE:
+                # Debounced: surfaces + background are rebuilt once the drag settles (see below)
                 resize_pending, last_resize_t = True, time.time()
-                vis_surf = pygame.Surface(ev.size, pygame.SRCALPHA)
-                text_surf = pygame.Surface(ev.size, pygame.SRCALPHA)
             elif ev.type == pygame.KEYDOWN:
                 if ev.key in (pygame.K_ESCAPE, pygame.K_q):
                     running = False
@@ -273,7 +272,7 @@ def main(argv: Optional[List[str]] = None) -> None:
             resize_pending = False
 
         cur_size = screen.get_size()
-        if vis_surf.get_size() != cur_size:
+        if not resize_pending and vis_surf.get_size() != cur_size:
             vis_surf = pygame.Surface(cur_size, pygame.SRCALPHA)
             text_surf = pygame.Surface(cur_size, pygame.SRCALPHA)
             bg.rescale(cur_size)
@@ -295,7 +294,7 @@ def main(argv: Optional[List[str]] = None) -> None:
         cur_fps = clock.get_fps() or float(VIS.fps_target)
         palette = bg.update_palette(1.0 / max(24.0, cur_fps))
 
-        bg.draw(screen)
+        bg.draw(screen, allow_rescale=not resize_pending)
         vis_surf.fill((0, 0, 0, 0))
         viz.draw(vis_surf, pos_now, dur_now, bands, beat, beat_hit, cur_fps, palette)
         screen.blit(vis_surf, (0, 0))

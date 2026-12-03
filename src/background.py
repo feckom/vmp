@@ -127,11 +127,15 @@ class BackgroundManager:
             self.index = (self.index + delta) % len(self.paths)
             self.choose(size, keep_index=True)
 
-    def draw(self, screen: pygame.Surface) -> None:
+    def draw(self, screen: pygame.Surface, allow_rescale: bool = True) -> None:
         size = screen.get_size()
         if self.enabled and self.current is not None:
             if self.current.get_size() != size:
-                self.rescale(size)
+                if allow_rescale:
+                    self.rescale(size)
+                else:
+                    # Window is being resized: show the stale scale (no costly smoothscale per drag frame)
+                    screen.fill(VIS.bg_color)
             screen.blit(self.current, (0, 0))
             if self.dark is not None:
                 screen.blit(self.dark, (0, 0))
