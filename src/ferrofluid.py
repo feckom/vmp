@@ -1498,8 +1498,10 @@ class FerrofluidSim:
             # Rosensweig magnetic spikes along the outer perimeter on bass kicks (balanced with active shape)
             if self._spike_power > 0.02:
                 ga = self._ga
-                sp1 = np.maximum(0.0, np.cos(10.0 * ga + self._spike_phase)) ** 3
-                sp2 = np.maximum(0.0, np.cos(15.0 * ga - self._spike_phase * 1.4 + 0.8)) ** 3
+                c1 = np.maximum(0.0, np.cos(10.0 * ga + self._spike_phase))
+                c2 = np.maximum(0.0, np.cos(15.0 * ga - self._spike_phase * 1.4 + 0.8))
+                sp1 = c1 * c1 * c1
+                sp2 = c2 * c2 * c2
                 rim_band = np.exp(-((field - 1.08) * 2.2) ** 2)
                 field += (0.38 * self._spike_power) * (0.65 * sp1 + 0.35 * sp2) * rim_band
 
@@ -1559,9 +1561,17 @@ class FerrofluidSim:
         ndoth1 = np.maximum(0.0, nx * self._h1[0] + ny * self._h1[1] + nz * self._h1[2])
         ndotl2 = np.maximum(0.0, nx * self._l2[0] + ny * self._l2[1] + nz * self._l2[2])
 
-        spec1 = (ndoth1 ** 34) * (1.15 + 0.25 * flash)
-        sheen = (ndotl1 ** 4) * 0.14
-        fresnel = ((1.0 - np.clip(nz, 0.0, 1.0)) ** 2.0) * (0.78 + 0.35 * bass_env + 0.22 * flash)
+        # Integer powers via repeated squaring (much cheaper than float ** on 112x112 arrays)
+        h2 = ndoth1 * ndoth1
+        h32 = h2 * h2
+        h32 *= h32
+        h32 *= h32
+        h32 *= h32  # ndoth1 ** 32
+        spec1 = (h32 * h2) * (1.15 + 0.25 * flash)  # ndoth1 ** 34
+        l2 = ndotl1 * ndotl1
+        sheen = (l2 * l2) * 0.14
+        one_nz = 1.0 - np.clip(nz, 0.0, 1.0)
+        fresnel = (one_nz * one_nz) * (0.78 + 0.35 * bass_env + 0.22 * flash)
         rim_accent = fresnel * (0.25 + 0.75 * ndotl2)
 
         br, bg_c, bb = palette.bar_color
