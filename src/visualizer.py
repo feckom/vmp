@@ -117,8 +117,9 @@ class Visualizer:
         t = pygame.time.get_ticks() / 1000.0
         dt = 1.0 / max(24.0, fps)
 
+        # Backward seek within the same track: keep the ferrofluid's mood/morph state (track changes reset via on_track_switched)
         if pos_s < self._last_pos - 1.0:
-            self.reset_for_track(keep_morph=False)
+            self._pre_end_morph_fired = False
         self._last_pos = pos_s
 
         # Trigger ~5s transition morph ~2.5s before track end so it bridges smoothly into the next track
