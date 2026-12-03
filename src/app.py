@@ -184,6 +184,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     clock = pygame.time.Clock()
     frame_idx = 0
     last_frame_t = time.monotonic()
+    vis_dirty: Optional[pygame.Rect] = None  # None -> clear the whole vis_surf
     running = True
 
     while running:
@@ -303,9 +304,11 @@ def main(argv: Optional[List[str]] = None) -> None:
         palette = bg.update_palette(min(1.0 / 24.0, frame_dt))
 
         bg.draw(screen, allow_rescale=not resize_pending)
-        vis_surf.fill((0, 0, 0, 0))
-        viz.draw(vis_surf, pos_now, dur_now, bands, beat, beat_hit, cur_fps, palette, frame_dt=frame_dt)
-        screen.blit(vis_surf, (0, 0))
+        # Clear / composite only the region the visualizer actually touched (last frame's rect covers stale pixels)
+        vis_surf.fill((0, 0, 0, 0), vis_dirty)
+        vis_rect = viz.draw(vis_surf, pos_now, dur_now, bands, beat, beat_hit, cur_fps, palette, frame_dt=frame_dt)
+        screen.blit(vis_surf, vis_rect.topleft, area=vis_rect)
+        vis_dirty = vis_rect
 
         ui.draw(
             screen, audio, beat, viz, pos_now, dur_now, cur_fps,

@@ -109,7 +109,8 @@ class Visualizer:
         fps: float,
         palette: ThemePalette = DEFAULT_PALETTE,
         frame_dt: Optional[float] = None,
-    ) -> None:
+    ) -> pygame.Rect:
+        """Draw the visualization; returns the bounding rect of everything drawn (callers clear/blit only that)."""
         w, h = vis_surf.get_size()
         cx, cy = w // 2, h // 2
         min_dim = min(w, h)
@@ -191,6 +192,8 @@ class Visualizer:
 
         bar_rgba = (*palette.bar_color, 255)
         peak_rgba = (*palette.accent_color, 255)
+        # Bounding extent (px from the ring center) of everything drawn this frame
+        ext = float(r0) + float(max(np.max(l_arr), np.max(pl_arr))) + VIS.bar_thickness * 2.1 + 4.0
         step = 2 if (VIS.low_cpu or fps < 30.0) else 1
         for i in range(0, self.n_bands, step):
             pygame.draw.line(vis_surf, bar_rgba, (x0_i[i], y0_i[i]), (x1_i[i], y1_i[i]), width=th_arr[i])
@@ -204,6 +207,7 @@ class Visualizer:
             vis_surf.blit(g_far, g_far.get_rect(center=(cx_off, cy_off)))
         g_near = build_glow_circle_surface(int(radius * 0.96), 10, glow_col, 2)
         vis_surf.blit(g_near, g_near.get_rect(center=(cx_off, cy_off)))
+        ext = max(ext, int(radius * 1.08) + 18 + 1 + 2 + 2)
 
         # --- Voice energy ring ---
         if voice_env > 0.01:
@@ -224,13 +228,17 @@ class Visualizer:
         fx = cx_off + int(round(self.ferro.leap_offset[0] * radius))
         fy = cy_off + int(round(self.ferro.leap_offset[1] * radius))
         vis_surf.blit(ferro_scaled, ferro_scaled.get_rect(center=(fx, fy)))
+        ext = max(ext, box_px / 2.0 + max(abs(fx - cx_off), abs(fy - cy_off)) + 2.0)
 
-        # --- Subtle noise texture ---
+        # --- Subtle noise texture (same layer order as before: beams/glow/ferro only; limited to their region) ---
         if not VIS.low_cpu:
             if self._noise_size != (w, h) or self._noise_surf is None:
                 self._noise_surf = pygame.transform.smoothscale(self._noise_small, (w, h))
                 self._noise_size = (w, h)
-            vis_surf.blit(self._noise_surf, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+            en = int(math.ceil(ext))
+            n_rect = pygame.Rect(cx_off - en, cy_off - en, 2 * en + 1, 2 * en + 1).clip(vis_surf.get_rect())
+            if n_rect.width > 0 and n_rect.height > 0:
+                vis_surf.blit(self._noise_surf, n_rect.topleft, area=n_rect, special_flags=pygame.BLEND_RGBA_MULT)
 
         # --- Music-reactive orbiting satellites (voice-driven population, live speed, Kepler orbits & trails) ---
         guitar_env = beat.guitar_env
@@ -352,6 +360,7 @@ class Visualizer:
                 if not VIS.low_cpu:
                     rim_a = int(min(255.0, alpha * (0.38 + 0.32 * voice_env)))
                     gfxdraw.aacircle(vis_surf, sx, sy, sz, (255, 255, 255, rim_a))
+                ext = max(ext, r_px + sz + 3.0)
             alive_sats.append(sat)
         self._satellites = alive_sats
 
@@ -359,6 +368,7 @@ class Visualizer:
         pad = VIS.progress_width // 2 + 8
         arc_rect = pygame.Rect(cx_off - radius - pad, cy_off - radius - pad, 2 * (radius + pad), 2 * (radius + pad))
         draw_progress_arc_aa(vis_surf, arc_rect, -math.pi / 2.0, 0.0 if dur_s <= 0.0 else pos_s / dur_s, palette.alert_color, VIS.progress_width)
+        ext = max(ext, radius + pad + VIS.progress_width + 2)
 
         max_r = max(w, h)
         rip_scale = dt * 60.0
@@ -369,5 +379,9 @@ class Visualizer:
             if rr["a"] <= 0.0 or rr["r"] > max_r:
                 continue
             pygame.draw.circle(vis_surf, (*palette.alert_color, int(rr["a"])), (cx_off, cy_off), int(rr["r"]), width=int(rr["w"]))
+            ext = max(ext, rr["r"] + rr["w"] + 2.0)
             alive_rip.append(rr)
         self._ripples = alive_rip
+
+        e = int(math.ceil(ext))
+        return pygame.Rect(cx_off - e, cy_off - e, 2 * e + 1, 2 * e + 1).clip(vis_surf.get_rect())
