@@ -28,7 +28,6 @@ class BackgroundManager:
         self.index = 0
         self._orig: Optional[pygame.Surface] = None
         self.current: Optional[pygame.Surface] = None
-        self.dark: Optional[pygame.Surface] = None
         self._cache: "OrderedDict[Tuple[int, int], pygame.Surface]" = OrderedDict()
         self._palette_cache: Dict[Path, ThemePalette] = {}
         self._bg_palette: Optional[ThemePalette] = None
@@ -56,18 +55,22 @@ class BackgroundManager:
             self._bg_palette = pal
         return self.dynamic_colors
 
-    def _ensure_dark(self, size: Tuple[int, int]) -> None:
-        if self.dark is None or self.dark.get_size() != size:
-            self.dark = pygame.Surface(size, pygame.SRCALPHA)
-            self.dark.fill((0, 0, 0, 110))
+    DARKEN_ALPHA = 110
 
-    @staticmethod
-    def _scale_cover(src: pygame.Surface, w: int, h: int) -> pygame.Surface:
+    @classmethod
+    def _scale_cover(cls, src: pygame.Surface, w: int, h: int) -> pygame.Surface:
+        """Cover-scale + crop, then bake the darkening overlay in once (opaque result, single blit per frame)."""
         iw, ih = src.get_width(), src.get_height()
         scale = max(w / max(1, iw), h / max(1, ih))
         img = pygame.transform.smoothscale(src, (max(w, int(iw * scale)), max(h, int(ih * scale))))
         x, y = max(0, (img.get_width() - w) // 2), max(0, (img.get_height() - h) // 2)
-        return img.subsurface(pygame.Rect(x, y, w, h)).copy()
+        out = pygame.Surface((w, h)).convert()
+        out.fill(VIS.bg_color)
+        out.blit(img, (0, 0), pygame.Rect(x, y, w, h))
+        dark = pygame.Surface((w, h), pygame.SRCALPHA)
+        dark.fill((0, 0, 0, cls.DARKEN_ALPHA))
+        out.blit(dark, (0, 0))
+        return out
 
     def choose(self, size: Tuple[int, int], keep_index: bool = False) -> None:
         if not self.enabled or not self.paths:
@@ -89,7 +92,6 @@ class BackgroundManager:
             self._cache.clear()
             self.current = self._scale_cover(self._orig, *size)
             self._cache[size] = self.current
-            self._ensure_dark(size)
         except Exception as e:
             log.debug("Background load failed %s: %s", p, e)
             self.clear()
@@ -106,12 +108,10 @@ class BackgroundManager:
             self._cache[size] = self.current
             while len(self._cache) > self.CACHE_MAX:
                 self._cache.popitem(last=False)
-        self._ensure_dark(size)
 
     def clear(self) -> None:
         self._orig = None
         self.current = None
-        self.dark = None
         self._bg_palette = None
         self._cache.clear()
 
@@ -137,7 +137,5 @@ class BackgroundManager:
                     # Window is being resized: show the stale scale (no costly smoothscale per drag frame)
                     screen.fill(VIS.bg_color)
             screen.blit(self.current, (0, 0))
-            if self.dark is not None:
-                screen.blit(self.dark, (0, 0))
         else:
             screen.fill(VIS.bg_color)
