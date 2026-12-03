@@ -350,11 +350,12 @@ class AudioEngine:
         if self.shuffle:
             remaining = [i for i in range(len(self.tracks)) if i != cur_id]
             random.shuffle(remaining)
-            self.order = [cur_id] + remaining
-            self.index = 0
+            new_order, new_index = [cur_id] + remaining, 0
         else:
-            self.order = list(range(len(self.tracks)))
-            self.index = cur_id
+            new_order, new_index = list(range(len(self.tracks))), cur_id
+        # Swap order+index atomically so worker threads never see a mismatched pair
+        with self._state_lock:
+            self.order, self.index = new_order, new_index
         return self.shuffle
 
     def cycle_repeat(self) -> str:
