@@ -5,6 +5,7 @@ from __future__ import annotations
 import miniaudio
 import numpy as np
 import threading
+from functools import lru_cache
 from collections import OrderedDict
 from mutagen import File as MutaFile
 from mutagen.easyid3 import EasyID3
@@ -15,7 +16,9 @@ from src.logs import log
 from src.metadata import guess_from_filename
 
 
+@lru_cache(maxsize=8192)
 def _norm_key(path: Path | str) -> str:
+    # Memoized: Path.resolve() is a filesystem call and this runs per FFT tick / per frame near track end
     try:
         return str(Path(path).resolve()).lower()
     except Exception:
