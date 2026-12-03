@@ -75,6 +75,8 @@ def main(argv: Optional[List[str]] = None) -> None:
         except Exception:
             pass
 
+    # Must precede pygame.init(), otherwise the mixer is already opened with defaults and these args are ignored
+    pygame.mixer.pre_init(frequency=AUDIO.target_sr, size=-16, channels=2, buffer=1024)
     pygame.init()
     pygame.display.set_caption("VMP — Visualized Music Player")
     if ICON_PATH.exists():
@@ -94,7 +96,8 @@ def main(argv: Optional[List[str]] = None) -> None:
         return pygame.display.set_mode(size, flags)
 
     screen = set_mode_safe((1280, 720), flags_win)
-    pygame.mixer.init(frequency=AUDIO.target_sr, channels=2, size=-16, buffer=1024)
+    if not pygame.mixer.get_init():
+        pygame.mixer.init(frequency=AUDIO.target_sr, channels=2, size=-16, buffer=1024)
 
     vis_surf = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
     text_surf = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
