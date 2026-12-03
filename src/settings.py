@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import numpy as np
 from pathlib import Path
 from typing import Dict, Optional
@@ -63,7 +64,10 @@ def load_settings(path: Optional[Path] = None) -> Dict[str, object]:
 
 def save_settings(data: Dict[str, object], path: Optional[Path] = None) -> None:
     p = path or get_settings_path()
+    tmp = p.with_name(p.name + ".tmp")
     try:
-        p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        # Atomic write: a crash mid-write never leaves a truncated vmp.json behind
+        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        os.replace(tmp, p)
     except Exception as e:
         log.debug("Failed to save settings to %s: %s", p, e)
