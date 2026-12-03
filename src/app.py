@@ -33,7 +33,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     ap.add_argument("--ext", default=",".join(SCAN_EXTS))
     ap.add_argument("--ignore", default="")
     ap.add_argument("--no-tags", action="store_true")
-    ap.add_argument("--cache-cap", type=int, default=16, help="Max analyzed tracks in memory")
+    ap.add_argument("--cache-cap", type=int, default=4, help="Max decoded tracks kept in memory (current, next, previous)")
     return ap.parse_args(argv)
 
 def _apply_lowcpu_settings() -> None:

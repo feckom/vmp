@@ -16,7 +16,10 @@ from src.logs import log
 _hann_cache: Dict[int, np.ndarray] = {}
 
 def load_track_samples(path: Path) -> Tuple[np.ndarray, int, float]:
-    """Decode audio to mono float16 via native miniaudio (MP3/WAV/FLAC/OGG); optional ffmpeg fallback for M4A."""
+    """Decode audio to mono int16 via native miniaudio (MP3/WAV/FLAC/OGG); optional ffmpeg fallback for M4A.
+
+    Samples stay int16 (2 B/sample, no full-track float temp copy); fill_fft_window scales only the FFT window.
+    """
     try:
         dec = miniaudio.decode_file(
             str(path),
@@ -26,8 +29,7 @@ def load_track_samples(path: Path) -> Tuple[np.ndarray, int, float]:
         )
         raw = np.frombuffer(dec.samples, dtype=np.int16)
         if raw.size > 0:
-            mono = (raw.astype(np.float32) * (1.0 / 32768.0)).astype(np.float16)
-            return mono, dec.sample_rate, len(mono) / float(dec.sample_rate)
+            return raw, dec.sample_rate, raw.size / float(dec.sample_rate)
     except Exception as e:
         log.debug("miniaudio decode failed for %s: %s", path.name, e)
 
@@ -42,11 +44,10 @@ def load_track_samples(path: Path) -> Tuple[np.ndarray, int, float]:
             out, _ = p.communicate(timeout=120)
             if p.returncode == 0 and out:
                 raw = np.frombuffer(out, dtype=np.int16)
-                mono = (raw.astype(np.float32) * (1.0 / 32768.0)).astype(np.float16)
-                return mono, AUDIO.target_sr, len(mono) / float(AUDIO.target_sr)
+                return raw, AUDIO.target_sr, raw.size / float(AUDIO.target_sr)
         except Exception as e:
             log.debug("ffmpeg fallback decode failed for %s: %s", path.name, e)
-    return np.zeros(0, dtype=np.float16), AUDIO.target_sr, 0.0
+    return np.zeros(0, dtype=np.int16), AUDIO.target_sr, 0.0
 
 def _hann(size: int) -> np.ndarray:
     h = _hann_cache.get(size)
@@ -74,6 +75,9 @@ def fill_fft_window(
         out_window[sl:] = 0.0
     else:
         out_window.fill(0.0)
+        return out_window
+    if samples.dtype == np.int16:
+        out_window *= 1.0 / 32768.0
     return out_window
 
 def smooth_mask(freqs: np.ndarray, low: float, high: float, roll: float = 0.15) -> np.ndarray:
