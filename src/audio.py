@@ -46,11 +46,16 @@ class AudioEngine:
         n = len(tracks)
         start_id = 0
         if start_track:
-            st_low = start_track.lower()
-            for i, trk in enumerate(tracks):
-                if trk.path.name.lower() == st_low or str(trk.path).lower().endswith(st_low):
-                    start_id = i
-                    break
+            # Exact file-name match first; then a whole-path-component suffix match (never 'My song.mp3' for 'song.mp3')
+            st_low = start_track.replace("\\", "/").lower()
+            match = next((i for i, trk in enumerate(tracks) if trk.path.name.lower() == st_low), None)
+            if match is None:
+                match = next(
+                    (i for i, trk in enumerate(tracks) if trk.path.as_posix().lower().endswith("/" + st_low.lstrip("/"))),
+                    None,
+                )
+            if match is not None:
+                start_id = match
 
         if shuffle and n > 1:
             tail = [i for i in range(n) if i != start_id]
