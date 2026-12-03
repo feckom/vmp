@@ -6,7 +6,6 @@ import argparse
 import pygame
 import sys
 import time
-from pathlib import Path
 from typing import List, Optional, Tuple
 
 from src.audio import AudioEngine
@@ -15,7 +14,7 @@ from src.beat import BeatTracker
 from src.config import AUDIO, BG_DIR, MUSIC_DIR, SCAN_EXTS, UI, VIS
 from src.library import Library
 from src.logs import log, setup_logging
-from src.paths import ICON_PATH
+from src.paths import ICON_PATH, resolve_user_dir
 from src.settings import load_settings, save_settings
 from src.ui import UiRenderer
 from src.visualizer import Visualizer
@@ -52,7 +51,7 @@ def main(argv: Optional[List[str]] = None) -> None:
         _apply_lowcpu_settings()
         log.info("Low-CPU visualization mode enabled (30 FPS, 76px ferro grid, 32 bands).")
 
-    base = Path(args.music_dir)
+    base = resolve_user_dir(args.music_dir)
     if not base.exists():
         print(f"MUSIC_DIR not found: {base}")
         sys.exit(1)
@@ -100,7 +99,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     vis_surf = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
     text_surf = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
     bg = BackgroundManager(
-        args.backgrounds,
+        str(resolve_user_dir(args.backgrounds)) if args.backgrounds else "",
         enabled=bool(settings["bg_enabled"]),
         dynamic_colors=bool(settings["colors_from_background"]),
     )

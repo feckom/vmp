@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import logging.handlers
 import sys
-from pathlib import Path
 
 
 log = logging.getLogger("vmp")
@@ -22,7 +21,9 @@ def setup_logging(debug: bool = False) -> logging.Logger:
     ch.setLevel(logging.DEBUG if debug else logging.INFO)
     lg.addHandler(ch)
     try:
-        log_dir = Path("logs")
+        from src.paths import BASE_DIR
+
+        log_dir = BASE_DIR / "logs"
         log_dir.mkdir(exist_ok=True)
         fh = logging.handlers.RotatingFileHandler(
             log_dir / "player.log", maxBytes=4_000_000, backupCount=5, encoding="utf-8"

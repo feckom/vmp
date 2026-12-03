@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import json
 import numpy as np
-import sys
 from pathlib import Path
 from typing import Dict, Optional
 
 from src.logs import log
-from src.paths import APP_DIR
+from src.paths import BASE_DIR
 
 
 DEFAULT_SETTINGS: Dict[str, object] = {
@@ -24,9 +23,7 @@ DEFAULT_SETTINGS: Dict[str, object] = {
 }
 
 def get_settings_path() -> Path:
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).parent / "vmp.json"
-    return APP_DIR / "vmp.json"
+    return BASE_DIR / "vmp.json"
 
 def load_settings(path: Optional[Path] = None) -> Dict[str, object]:
     cfg = dict(DEFAULT_SETTINGS)
