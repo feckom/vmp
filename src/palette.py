@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from typing import Tuple
 
 from src.config import VIS
-from src.gfx import lerp_color
 from src.logs import log
 
 
@@ -82,12 +81,26 @@ def extract_palette_from_surface(surf: pygame.Surface) -> ThemePalette:
         log.debug("Palette extraction failed: %s", e)
         return DEFAULT_PALETTE
 
+def _step_color(c1: Tuple[int, int, int], c2: Tuple[int, int, int], t: float) -> Tuple[int, int, int]:
+    """Move c1 toward c2 by fraction t, always at least 1 unit per channel so the blend converges exactly."""
+    out = []
+    for a, b in zip(c1, c2):
+        d = b - a
+        if d == 0:
+            out.append(a)
+            continue
+        step = int(round(d * t))
+        if step == 0:
+            step = 1 if d > 0 else -1
+        out.append(b if abs(step) >= abs(d) else a + step)
+    return (out[0], out[1], out[2])
+
 def blend_palette(a: ThemePalette, b: ThemePalette, t: float) -> ThemePalette:
     if t >= 0.995 or a == b:
         return b
     return ThemePalette(
-        bar_color=lerp_color(a.bar_color, b.bar_color, t),
-        accent_color=lerp_color(a.accent_color, b.accent_color, t),
-        alert_color=lerp_color(a.alert_color, b.alert_color, t),
-        voice_color=lerp_color(a.voice_color, b.voice_color, t),
+        bar_color=_step_color(a.bar_color, b.bar_color, t),
+        accent_color=_step_color(a.accent_color, b.accent_color, t),
+        alert_color=_step_color(a.alert_color, b.alert_color, t),
+        voice_color=_step_color(a.voice_color, b.voice_color, t),
     )
