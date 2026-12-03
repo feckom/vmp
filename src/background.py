@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pygame
 import random
+import threading
 from collections import OrderedDict
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -32,6 +33,10 @@ class BackgroundManager:
         self._palette_cache: Dict[Path, ThemePalette] = {}
         self._bg_palette: Optional[ThemePalette] = None
         self.active_palette: ThemePalette = DEFAULT_PALETTE
+        # Background prefetch of the next random image (decode + cover-scale + palette off the main thread)
+        self._pre_lock = threading.Lock()
+        self._pre: Optional[dict] = None
+        self._pre_thread: Optional[threading.Thread] = None
 
     @property
     def target_palette(self) -> ThemePalette:
@@ -57,30 +62,80 @@ class BackgroundManager:
 
     DARKEN_ALPHA = 110
 
-    @classmethod
-    def _scale_cover(cls, src: pygame.Surface, w: int, h: int) -> pygame.Surface:
-        """Cover-scale + crop, then bake the darkening overlay in once (opaque result, single blit per frame)."""
+    @staticmethod
+    def _cover_crop(src: pygame.Surface, w: int, h: int) -> pygame.Surface:
+        """Cover-scale + center crop (no display access -> safe in a worker thread)."""
         iw, ih = src.get_width(), src.get_height()
         scale = max(w / max(1, iw), h / max(1, ih))
         img = pygame.transform.smoothscale(src, (max(w, int(iw * scale)), max(h, int(ih * scale))))
         x, y = max(0, (img.get_width() - w) // 2), max(0, (img.get_height() - h) // 2)
+        return img.subsurface(pygame.Rect(x, y, w, h))
+
+    @classmethod
+    def _finish(cls, cropped: pygame.Surface) -> pygame.Surface:
+        """Main thread: opaque display-format copy with the darkening overlay baked in (single blit per frame)."""
+        w, h = cropped.get_size()
         out = pygame.Surface((w, h)).convert()
         out.fill(VIS.bg_color)
-        out.blit(img, (0, 0), pygame.Rect(x, y, w, h))
+        out.blit(cropped, (0, 0))
         dark = pygame.Surface((w, h), pygame.SRCALPHA)
         dark.fill((0, 0, 0, cls.DARKEN_ALPHA))
         out.blit(dark, (0, 0))
         return out
 
+    @classmethod
+    def _scale_cover(cls, src: pygame.Surface, w: int, h: int) -> pygame.Surface:
+        return cls._finish(cls._cover_crop(src, w, h))
+
+    def prefetch(self, size: Tuple[int, int]) -> None:
+        """Start decoding the next random background in a worker thread (used by the next choose())."""
+        if not self.enabled or not self.paths or (self._pre_thread is not None and self._pre_thread.is_alive()):
+            return
+        with self._pre_lock:
+            if self._pre is not None and self._pre["size"] == size:
+                return
+        idx = random.randrange(len(self.paths))
+        path = self.paths[idx]
+        cached_pal = self._palette_cache.get(path)
+
+        def work() -> None:
+            try:
+                img = pygame.image.load(str(path))
+                cropped = self._cover_crop(img, *size).copy()
+                pal = cached_pal if cached_pal is not None else extract_palette_from_surface(img)
+                with self._pre_lock:
+                    self._pre = {"index": idx, "size": size, "img": img, "cropped": cropped, "palette": pal}
+            except Exception as e:
+                log.debug("Background prefetch failed %s: %s", path, e)
+
+        self._pre_thread = threading.Thread(target=work, daemon=True)
+        self._pre_thread.start()
+
+    def _take_prefetched(self) -> Optional[dict]:
+        with self._pre_lock:
+            pre, self._pre = self._pre, None
+        return pre
+
     def choose(self, size: Tuple[int, int], keep_index: bool = False) -> None:
         if not self.enabled or not self.paths:
             self.clear()
             return
-        self.index = max(0, min(self.index, len(self.paths) - 1)) if keep_index else random.randrange(len(self.paths))
+        pre = None if keep_index else self._take_prefetched()
+        if pre is not None:
+            self.index = pre["index"]
+        else:
+            self.index = max(0, min(self.index, len(self.paths) - 1)) if keep_index else random.randrange(len(self.paths))
         p = self.paths[self.index]
         try:
-            img = pygame.image.load(str(p))
-            self._orig = img.convert_alpha() if p.suffix.lower() == ".png" else img.convert()
+            img = pre["img"] if pre is not None else pygame.image.load(str(p))
+            # _orig is only a scaling/palette source (never blitted): skip the costly display-format conversion
+            # unless smoothscale can't handle its depth (e.g. 8-bit palettized PNG)
+            if img.get_bitsize() in (24, 32):
+                self._orig = img
+            else:
+                self._orig = img.convert_alpha() if p.suffix.lower() == ".png" else img.convert()
+            if pre is not None and p not in self._palette_cache:
+                self._palette_cache[p] = pre["palette"]
             if self.dynamic_colors:
                 pal = self._palette_cache.get(p)
                 if pal is None:
@@ -90,11 +145,15 @@ class BackgroundManager:
             else:
                 self._bg_palette = None
             self._cache.clear()
-            self.current = self._scale_cover(self._orig, *size)
+            if pre is not None and pre["size"] == size:
+                self.current = self._finish(pre["cropped"])
+            else:
+                self.current = self._scale_cover(self._orig, *size)
             self._cache[size] = self.current
         except Exception as e:
             log.debug("Background load failed %s: %s", p, e)
             self.clear()
+        self.prefetch(size)
 
     def rescale(self, size: Tuple[int, int]) -> None:
         if self._orig is None:
