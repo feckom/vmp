@@ -97,4 +97,4 @@ Put tracks into the `music/` folder and backgrounds into `backgrounds/` (both ne
 
 ## License
 
-No license has been chosen yet — the repository does not contain a `LICENSE` file. Without a license, the author retains all rights to the work.
+Tento projekt je licencovaný pod [MIT licenciou](LICENSE). Copyright (c) 2026 feckom.

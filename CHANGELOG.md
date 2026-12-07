@@ -1,5 +1,8 @@
 # VMP — Changelog (Log zmien)
 
+## 2026-12-08 — Licencia
+- Pridaný súbor `LICENSE` (MIT License, Copyright (c) 2026 feckom); sekcia licencie v README aktualizovaná.
+
 ## 2026-12-07 — Publikácia na GitHub
 - README: screenshot hlavného okna (`docs/screenshots/main-window.jpg`), inštalácia, technológie, známe obmedzenia a licencia (zatiaľ nie je určená).
 - Pridaný tento changelog a priečinok `docs/screenshots/`.
