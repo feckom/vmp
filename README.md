@@ -6,7 +6,7 @@ Hudobný prehrávač v Pythone (`pygame` + `numpy` + `miniaudio`) so živou 3D f
 
 Hlavné okno (predvolený režim 1 — názov skladby a čas):
 
-![Hlavné okno VMP](docs/screenshots/main-window.png)
+![Hlavné okno VMP](docs/screenshots/main-window.jpg)
 
 > Screenshot scientific/debug režimu (`3`, HUD + FPS/BPM) zatiaľ nie je v repozitári — pri automatickom zachytení sa HUD nezobrazil (pozri *Známe obmedzenia*).
 
