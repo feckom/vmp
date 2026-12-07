@@ -2,6 +2,14 @@
 
 Hudobný prehrávač v Pythone (`pygame` + `numpy` + `miniaudio`) so živou 3D ferrofluid simuláciou, ktorá sa správa ako biologický organizmus reagujúci výlučne na hudbu, frekvencie a tempo.
 
+## Screenshoty
+
+Hlavné okno (predvolený režim 1 — názov skladby a čas):
+
+![Hlavné okno VMP](docs/screenshots/main-window.png)
+
+> Screenshot scientific/debug režimu (`3`, HUD + FPS/BPM) zatiaľ nie je v repozitári — pri automatickom zachytení sa HUD nezobrazil (pozri *Známe obmedzenia*).
+
 ## Hlavné funkcie
 
 1. **Natívne dekódovanie zvuku (`miniaudio`):** Rýchle dekódovanie `.mp3`, `.wav`, `.flac`, `.ogg` bez potreby externého `ffmpeg` (pre analýzu `.m4a` je k dispozícii tichý fallback cez `ffmpeg`; samotné prehrávanie `.m4a` `pygame` nepodporuje, takže nehrateľné alebo poškodené skladby sa automaticky preskočia).
@@ -61,3 +69,32 @@ Súbor `vmp.json` sa automaticky vytvorí a aktualizuje vedľa `vmp.py` / `vmp.e
 - **Spustenie zo zdrojového kódu:** `.venv\Scripts\python.exe vmp.py` (voliteľné prepínače: `--music-dir`, `--backgrounds`, `--viz-lowcpu`, `--shuffle`, `--repeat-all`, `--debug`).
 - **Zostavenie samostatného `dist\vmp.exe`:** spusti `build.bat` (automaticky pripraví `.venv`, overí balíky a pribalí `vmp.ttf` a `vmp.png`).
 - **História zmien:** pozri `CHANGELOG.md`.
+
+## Inštalácia
+
+Požiadavky: Windows, Python 3.11.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install pygame numpy mutagen miniaudio
+```
+
+Skladby vkladaj do priečinka `music/` a pozadia do `backgrounds/` (oba sú vedľa `vmp.py`; v repozitári nie sú, pretože sú v `.gitignore`).
+
+## Technológie
+
+- Python 3.11, `pygame` (okno, grafika, prehrávanie), `numpy` (FFT a DSP), `miniaudio` (dekódovanie zvuku), `mutagen` (metadáta)
+- Ferrofluid: vlastná metaball simulácia a shading v NumPy/pygame, bez GPU shaderov
+- Balenie: PyInstaller (`build.bat`)
+
+## Známe obmedzenia
+
+- **`.m4a` / AAC:** `pygame.mixer.music` ho neprehrá; takéto skladby sa automaticky preskočia. Analýza `.m4a` potrebuje voliteľný `ffmpeg`.
+- **Iba Windows:** fullscreen a DPI nastavenia sú navrhnuté pre Windows (`SetProcessDPIAware`).
+- **Bez automatizovaných testov:** repozitár zatiaľ nemá unit testy; overenie prebieha `build.bat` a headless importom (`SDL_VIDEODRIVER=dummy`, `SDL_AUDIODRIVER=dummy`).
+- **Výkon:** cieľ renderu ferrofluidu je pod ~10 ms na snímku; na slabších zariadeniach pomôže `--viz-lowcpu`.
+- **Screenshot debug režimu** nie je v repozitári (HUD sa pri automatickom zachytení nezobrazil).
+
+## Licencia
+
+Licencia zatiaľ nie je určená — repozitár neobsahuje súbor `LICENSE`. Bez licencie si práva k dielu vyhradzuje autor.

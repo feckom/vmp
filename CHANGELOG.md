@@ -1,5 +1,9 @@
 # VMP — Changelog (Log zmien)
 
+## 2026-12-07 — Publikácia na GitHub
+- README: screenshot hlavného okna (`docs/screenshots/main-window.png`), inštalácia, technológie, známe obmedzenia a licencia (zatiaľ nie je určená).
+- Pridaný tento changelog a priečinok `docs/screenshots/`.
+
 ## 2026-12-03 — Opravy chýb a optimalizácie výkonu
 **Opravy:**
 - **Paleta presne konverguje:** prelínanie farieb sa pri malom kroku zasekávalo až ~17 bodov pod cieľom (pôvodná paleta *Neo-Amber* sa pri `C=OFF` nikdy nedosiahla).
