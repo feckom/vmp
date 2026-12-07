@@ -1,36 +1,36 @@
 # Visualized Music Player (VMP)
 
-Hudobný prehrávač v Pythone (`pygame` + `numpy` + `miniaudio`) so živou 3D ferrofluid simuláciou, ktorá sa správa ako biologický organizmus reagujúci výlučne na hudbu, frekvencie a tempo.
+A Python music player (`pygame` + `numpy` + `miniaudio`) with a live 3D ferrofluid simulation that behaves like a biological organism, reacting exclusively to music, frequencies and tempo.
 
-## Screenshoty
+## Screenshots
 
-Hlavné okno (predvolený režim 1 — názov skladby a čas):
+Main window (default view 1 — track title and time):
 
-![Hlavné okno VMP](docs/screenshots/main-window.jpg)
+![VMP main window](docs/screenshots/main-window.jpg)
 
-> Screenshot scientific/debug režimu (`3`, HUD + FPS/BPM) zatiaľ nie je v repozitári — pri automatickom zachytení sa HUD nezobrazil (pozri *Známe obmedzenia*).
+> A screenshot of the scientific/debug view (`3`, HUD + FPS/BPM) is not in the repository yet — the HUD did not appear in automated captures (see *Known limitations*).
 
-## Hlavné funkcie
+## Key features
 
-1. **Natívne dekódovanie zvuku (`miniaudio`):** Rýchle dekódovanie `.mp3`, `.wav`, `.flac`, `.ogg` bez potreby externého `ffmpeg` (pre analýzu `.m4a` je k dispozícii tichý fallback cez `ffmpeg`; samotné prehrávanie `.m4a` `pygame` nepodporuje, takže nehrateľné alebo poškodené skladby sa automaticky preskočia).
-2. **Živý Ferrofluid organizmus (`FerrofluidSim`):**
-   - 112×112 metaball simulácia s 16 časticami a lesklým 3D obsidian shadingom, zrkadlovými odleskami, Fresnelovým okrajom, Rosensweigovými ostňami a jemným vnútorným bioluminiscentným jadrom.
-   - **Tvarovanie pri basoch:** plynulý prechod medzi 7 magnetickými tvarmi (`dipole`, `trefoil`, `quad`, `star5`, `flower6`, `heart`, `crown`).
-   - **Elastická dynamika a spojité polostrovy:** objem zachovávajúce naťahovanie a splošťovanie (*squash-and-stretch*), tanec jadra a 5 lalokov s vlastnými spojovacími krčkami, ktoré sa pri bežnej hudbe plynulo vyťahujú do polostrovov bez nechceného oddeľovania. Výskoky mimo kruh (`leap!` / `lunge!`) sú vypnuté (`BREAKOUT_ENABLED = False`), Flubber zostáva v kruhu.
-   - **Zriedkavé selektívne štiepenie:** oddelenie 2–4 guličiek nastáva iba zriedkavo (s dlhým cooldownom) pri naozaj výrazných basových dropoch, silnom speve (refrén) alebo silnej elektrickej gitare — nikdy pri tichom hovorenom slove či pokojných pasážach.
-   - **Morfovanie pri zmene skladby (~5 s):** ~2,5 s pred koncom skladby, pri automatickom prechode aj pri `N`/`P` sa ferrofluid stiahne do guličky a premení sa náhodne na chobotnicu (`octopus`) alebo robota (`robot`).
-   - **Osobné morfovanie v hluchých miestach (~2,5–3,3 s) + téma podľa názvu:** počas hluchých pasáží sa ferrofluid stiahne do guličky, premorfuje do jedného z **22** osobných 3D tvarov bez geometrie — 9 expresívnych tvárí/smajlíkov (`smiley`, `happy_face`, `wink_face`, `love_face`, `cool_face`, `angry_face`, `sad_face`, `surprised_face`, `sleepy_face`), 12 postavičiek (`flubber`, `robot`, `alien`, `monster_cute`, `monster_angry`, `skull`, `devil`, `ghost`, `cat`, `owl`, `cyclops`, `octopus`) a `heart` (univerzálny EN/SK/CZ výber podľa názvu/interpreta + náladový fallback; postavičky a tváre žmurkajú) — a potom sa rozleje späť (pri náhlom drope sa hlucho-miestny tvar plynulo uvoľní do tanca).
-   - **Biologický rytmus (60–180 BPM):** pomalá nálada (`sleepy` → `curious` → `playful` → `wild`), tempo-synchronizované asymetrické dýchanie s hlbším vydýchaním po náročných pasážach a zvedavé spojité panôžky naťahujúce sa za dominantnou frekvenciou.
-3. **Hudobne-reaktívne vokálne satelity a hlasový prstenec:** Pri detekcii hlasu (`220–3800 Hz`) sa rozsvieti vnútorný hlasový kruh a z okraja prstenca vyplávajú satelity s dynamickým počtom podľa intenzity spevu/refrénu, živou obežnou rýchlosťou (60–180 BPM + energia + Keplerov efekt), beatovým nadýchnutím dráhy, svetelnými chvostíkmi a kaskádovým návratom pri utíchnutí hlasu.
-4. **Rotujúce spektrálne lúče:** 64-pásmový 2048-bodový FFT kruh s plynulou rýchlosťou rotácie podľa BPM, peak indikátormi, progress oblúkom a rázovými vlnami pri beatoch.
-5. **Konfigurácia `vmp.json` a dynamické farby:**
-   - Všetky nastavenia (`volume`, `muted`, `view_mode`, `shuffle`, `repeat_mode`, `bg_enabled`, `colors_from_background`, `last_track`) sa ukladajú do `vmp.json`.
-   - Pri `"colors_from_background": true` sa farby automaticky prispôsobujú aktuálnemu pozadiu; pri `false` sa používajú pôvodné štandardné farby (*Neo-Amber on Charcoal*).
-6. **Fullscreen a zjednotené UI:** Natívny DPI-aware desktop fullscreen (`F`, `F11`, `Alt+Enter`), 4 režimy spodného centrovaného zobrazenia (`1..4` / `V`) vrátane debug režimu (`FPS`, `BPM`, nálada a stav ferrofluidu) a režim `--viz-lowcpu`.
+1. **Native audio decoding (`miniaudio`):** Fast decoding of `.mp3`, `.wav`, `.flac`, `.ogg` without an external `ffmpeg` (for `.m4a` analysis, a silent `ffmpeg` fallback is available; playback of `.m4a` is not supported by `pygame`, so unplayable or corrupt tracks are skipped automatically).
+2. **Live ferrofluid organism (`FerrofluidSim`):**
+   - 112×112 metaball simulation with 16 particles and glossy 3D obsidian shading, specular highlights, a Fresnel rim, Rosensweig spikes and a subtle inner bioluminescent core.
+   - **Bass-driven shaping:** smooth morphing between 7 magnetic shapes (`dipole`, `trefoil`, `quad`, `star5`, `flower6`, `heart`, `crown`).
+   - **Elastic dynamics and continuous peninsulas:** volume-preserving squash-and-stretch, core dancing, and 5 lobes with dedicated connecting necks that stretch into peninsulas during regular music without unwanted detachment. Jumps outside the ring (`leap!` / `lunge!`) are disabled (`BREAKOUT_ENABLED = False`); Flubber stays inside the ring.
+   - **Rare selective splitting:** 2–4 droplets separate only rarely (with a long cooldown) on truly strong bass drops, powerful singing (chorus) or loud electric guitar — never during quiet spoken word or calm passages.
+   - **Morph on track change (~5 s):** ~2.5 s before the end of a track, on automatic transitions and on `N`/`P`, the ferrofluid contracts into a droplet and randomly morphs into an octopus (`octopus`) or a robot (`robot`).
+   - **Personal morphing in quiet passages (~2.5–3.3 s) + title-based theme:** during quiet passages the ferrofluid contracts into a droplet and morphs into one of **22** personal 3D shapes without geometry — 9 expressive faces/smileys (`smiley`, `happy_face`, `wink_face`, `love_face`, `cool_face`, `angry_face`, `sad_face`, `surprised_face`, `sleepy_face`), 12 characters (`flubber`, `robot`, `alien`, `monster_cute`, `monster_angry`, `skull`, `devil`, `ghost`, `cat`, `owl`, `cyclops`, `octopus`) and `heart` (universal EN/SK/CZ selection by title/artist, with a mood fallback; characters and faces blink) — then it flows back. On a sudden drop, the quiet-passage shape smoothly releases into dancing.
+   - **Biological rhythm (60–180 BPM):** a slow mood cycle (`sleepy` → `curious` → `playful` → `wild`), tempo-synchronized asymmetric breathing with a deeper exhale after demanding passages, and curious continuous tendrils that reach out toward the dominant frequency.
+3. **Music-reactive vocal satellites and voice ring:** when voice is detected (`220–3800 Hz`), an inner voice ring lights up and satellites drift off the edge of the ring. Their count follows the intensity of singing/chorus, their orbital speed is live (60–180 BPM + energy + a Kepler effect), with a beat-driven breathing of their orbit, light trails, and a cascading return when the voice fades.
+4. **Rotating spectral rays:** a 64-band, 2048-point FFT ring with rotation speed following BPM, peak indicators, a progress arc and shockwaves on beats.
+5. **`vmp.json` configuration and dynamic colors:**
+   - All settings (`volume`, `muted`, `view_mode`, `shuffle`, `repeat_mode`, `bg_enabled`, `colors_from_background`, `last_track`) are saved in `vmp.json`.
+   - With `"colors_from_background": true`, colors adapt automatically to the current background; with `false`, the original default colors are used (*Neo-Amber on Charcoal*).
+6. **Fullscreen and unified UI:** Native DPI-aware desktop fullscreen (`F`, `F11`, `Alt+Enter`), 4 bottom-center display modes (`1..4` / `V`) including a debug mode (`FPS`, `BPM`, mood and ferrofluid state), and a `--viz-lowcpu` mode.
 
-## Konfigurácia (`vmp.json`)
+## Configuration (`vmp.json`)
 
-Súbor `vmp.json` sa automaticky vytvorí a aktualizuje vedľa `vmp.py` / `vmp.exe`:
+The file `vmp.json` is created and updated automatically next to `vmp.py` / `vmp.exe`:
 
 ```json
 {
@@ -45,56 +45,56 @@ Súbor `vmp.json` sa automaticky vytvorí a aktualizuje vedľa `vmp.py` / `vmp.e
 }
 ```
 
-## Ovládanie
+## Controls
 
-| Kláves | Akcia |
+| Key | Action |
 | --- | --- |
-| `Space` | Pauza / Pokračovať |
-| `N` / `P` | Ďalšia / Predošlá skladba |
-| `←` / `→` | Posun `-5 s` / `+5 s` |
-| `↑` / `↓` / koliesko | Hlasitosť |
-| `M` | Stlmiť / Zapnúť zvuk |
+| `Space` | Pause / Resume |
+| `N` / `P` | Next / Previous track |
+| `←` / `→` | Seek `-5 s` / `+5 s` |
+| `↑` / `↓` / mouse wheel | Volume |
+| `M` | Mute / Unmute |
 | `S` | Shuffle |
 | `R` | Repeat (`OFF` / `ALL` / `ONE`) |
 | `F` / `F11` / `Alt+Enter` | Fullscreen |
-| `B` | Zapnúť / vypnúť pozadia |
-| `[` / `]` | Predošlé / ďalšie pozadie |
-| `C` | Farby z pozadia (`ON` / `OFF (Default)`) |
-| `V` / `1..4` | Prepínanie zobrazenia UI |
-| `H` | Nápoveda |
-| `Esc` / `Q` | Ukončiť |
+| `B` | Enable / disable backgrounds |
+| `[` / `]` | Previous / next background |
+| `C` | Colors from background (`ON` / `OFF (Default)`) |
+| `V` / `1..4` | Switch UI view |
+| `H` | Help |
+| `Esc` / `Q` | Quit |
 
-## Spustenie a zostavenie EXE
+## Running and building the EXE
 
-- **Spustenie zo zdrojového kódu:** `.venv\Scripts\python.exe vmp.py` (voliteľné prepínače: `--music-dir`, `--backgrounds`, `--viz-lowcpu`, `--shuffle`, `--repeat-all`, `--debug`).
-- **Zostavenie samostatného `dist\vmp.exe`:** spusti `build.bat` (automaticky pripraví `.venv`, overí balíky a pribalí `vmp.ttf` a `vmp.png`).
-- **História zmien:** pozri `CHANGELOG.md`.
+- **Run from source:** `.venv\Scripts\python.exe vmp.py` (optional flags: `--music-dir`, `--backgrounds`, `--viz-lowcpu`, `--shuffle`, `--repeat-all`, `--debug`).
+- **Build a standalone `dist\vmp.exe`:** run `build.bat` (it prepares `.venv` automatically, checks the packages and bundles `vmp.ttf` and `vmp.png`).
+- **Change history:** see `CHANGELOG.md`.
 
-## Inštalácia
+## Installation
 
-Požiadavky: Windows, Python 3.11.
+Requirements: Windows, Python 3.11.
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install pygame numpy mutagen miniaudio
 ```
 
-Skladby vkladaj do priečinka `music/` a pozadia do `backgrounds/` (oba sú vedľa `vmp.py`; v repozitári nie sú, pretože sú v `.gitignore`).
+Put tracks into the `music/` folder and backgrounds into `backgrounds/` (both next to `vmp.py`; they are not in the repository because they are listed in `.gitignore`).
 
-## Technológie
+## Technologies
 
-- Python 3.11, `pygame` (okno, grafika, prehrávanie), `numpy` (FFT a DSP), `miniaudio` (dekódovanie zvuku), `mutagen` (metadáta)
-- Ferrofluid: vlastná metaball simulácia a shading v NumPy/pygame, bez GPU shaderov
-- Balenie: PyInstaller (`build.bat`)
+- Python 3.11, `pygame` (window, graphics, playback), `numpy` (FFT and DSP), `miniaudio` (audio decoding), `mutagen` (metadata)
+- Ferrofluid: custom metaball simulation and shading in NumPy/pygame, no GPU shaders
+- Packaging: PyInstaller (`build.bat`)
 
-## Známe obmedzenia
+## Known limitations
 
-- **`.m4a` / AAC:** `pygame.mixer.music` ho neprehrá; takéto skladby sa automaticky preskočia. Analýza `.m4a` potrebuje voliteľný `ffmpeg`.
-- **Iba Windows:** fullscreen a DPI nastavenia sú navrhnuté pre Windows (`SetProcessDPIAware`).
-- **Bez automatizovaných testov:** repozitár zatiaľ nemá unit testy; overenie prebieha `build.bat` a headless importom (`SDL_VIDEODRIVER=dummy`, `SDL_AUDIODRIVER=dummy`).
-- **Výkon:** cieľ renderu ferrofluidu je pod ~10 ms na snímku; na slabších zariadeniach pomôže `--viz-lowcpu`.
-- **Screenshot debug režimu** nie je v repozitári (HUD sa pri automatickom zachytení nezobrazil).
+- **`.m4a` / AAC:** `pygame.mixer.music` cannot play it; such tracks are skipped automatically. Analyzing `.m4a` requires the optional `ffmpeg`.
+- **Windows only:** fullscreen and DPI settings are designed for Windows (`SetProcessDPIAware`).
+- **No automated tests:** the repository does not have unit tests yet; verification is done with `build.bat` and a headless import (`SDL_VIDEODRIVER=dummy`, `SDL_AUDIODRIVER=dummy`).
+- **Performance:** the ferrofluid render target is below ~10 ms per frame; on slower machines `--viz-lowcpu` helps.
+- **Debug-mode screenshot** is not in the repository (the HUD did not appear in automated captures).
 
-## Licencia
+## License
 
-Licencia zatiaľ nie je určená — repozitár neobsahuje súbor `LICENSE`. Bez licencie si práva k dielu vyhradzuje autor.
+No license has been chosen yet — the repository does not contain a `LICENSE` file. Without a license, the author retains all rights to the work.
